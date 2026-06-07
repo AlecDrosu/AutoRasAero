@@ -1,79 +1,105 @@
-# mbsFile = open(r'C:\Users\Alex\Desktop\Code\Gatech\RocketClub\AutoRASAero\Resources\MBSTemplate.txt')
-mbsFile2 = open(
-    r'C:\Users\Alex\Desktop\Code\Gatech\RocketClub\AutoRASAero\Resources\MBSTemplate2.txt', 'r')
+"""
+mbsEditor — prepare a RASAero rocket file by editing its XML directly.
 
-lineList = mbsFile2.readlines()
+A RASAero ".CDX1" file is just XML: every parameter is a named tag, e.g.
+    <Fin>
+        <Chord>15</Chord>          <- root chord
+        <Span>7</Span>
+        <SweepDistance>9</SweepDistance>
+        <TipChord>5</TipChord>
+    </Fin>
 
-def mbsEditor(noseConeLength, noseConeDiameter, noseConeShape, noseConeBluntRadius, noseConeColor, bodyTubeLength, bodyTubeDiameter, bodyTubeColor, bodyTubeLength2, bodyTubeDiameter2, bodyTubeColor2, finChord, finSpan, finSweepDistance, finTipChord, finThickness, finLocation, boosterLength, boosterDiameter, boosterColor, finChord2, finSpan2, finSweepDistance2, finTipChord2, finThickness2, finLocation2, altitude, rodLength, windSpeed):
-    lineList[5] = '      <Length>' + \
-        str(noseConeLength) + '</Length>\n'
-    lineList[6] = '      <Diameter>' + \
-        str(noseConeDiameter) + '</Diameter>\n'
-    lineList[7] = '      <Shape>' + \
-        str(noseConeShape) + '</Shape>\n'
-    lineList[8] = '      <BluntRadius>' + \
-        str(noseConeBluntRadius) + '</BluntRadius>\n'
-    lineList[10] = '      <Color>' + \
-        str(noseConeColor) + '</Color>\n'
-    lineList[14] = '      <Length>' + \
-        str(bodyTubeLength) + '</Length>\n'
-    lineList[15] = '      <Diameter>' + \
-        str(bodyTubeDiameter) + '</Diameter>\n'
-    lineList[21] = '      <Location>' + \
-        str(noseConeLength) + '</Location>\n'
-    lineList[22] = '      <Color>' + \
-        str(bodyTubeColor) + '</Color>\n'
-    lineList[30] = '      <Length>' + \
-        str(bodyTubeLength2) + '</Length>\n'
-    lineList[31] = '      <Diameter>' + \
-        str(bodyTubeDiameter2) + '</Diameter>\n'
-    lineList[37] = '      <Location>' + \
-        str(noseConeLength + bodyTubeLength) + '</Location>\n'
-    lineList[38] = '      <Color>' + \
-        str(bodyTubeColor2) + '</Color>\n'
-    lineList[45] = '        <Chord>' + \
-        str(finChord) + '</Chord>\n'
-    lineList[46] = '        <Span>' + \
-        str(finSpan) + '</Span>\n'
-    lineList[47] = '        <SweepDistance>' + \
-        str(finSweepDistance) + '</SweepDistance>\n'
-    lineList[48] = '        <TipChord>' + \
-        str(finTipChord) + '</TipChord>\n'
-    lineList[49] = '        <Thickness>' + \
-        str(finThickness) + '</Thickness>\n'
-    lineList[51] = '        <Location>' + \
-        str(finChord + finLocation) + '</Location>\n'
-    lineList[59] = '      <Length>' + \
-        str(boosterLength) + '</Length>\n'
-    lineList[60] = '      <Diameter>' + \
-        str(boosterDiameter) + '</Diameter>\n'
-    lineList[66] = '      <Location>' + \
-        str(noseConeLength + bodyTubeLength + bodyTubeLength2) + '</Location>\n'
-    lineList[69] = '      <Color>' + \
-        str(boosterColor) + '</Color>\n'
-    lineList[75] = '        <Chord>' + \
-        str(finChord2) + '</Chord>\n'
-    lineList[76] = '        <Span>' + \
-        str(finSpan2) + '</Span>\n'
-    lineList[77] = '        <SweepDistance>' + \
-        str(finSweepDistance2) + '</SweepDistance>\n'
-    lineList[78] = '        <TipChord>' + \
-        str(finTipChord2) + '</TipChord>\n'
-    lineList[79] = '        <Thickness>' + \
-        str(finThickness2) + '</Thickness>\n'
-    lineList[81] = '        <Location>' + \
-        str(finChord2 + finLocation2) + '</Location>\n'
-    lineList[99] = '    <Altitude>' + \
-        str(altitude) + '</Altitude>\n'
-    lineList[102] = '    <RodLength>' + \
-        str(rodLength) + '</RodLength>\n'
-    lineList[104] = '    <WindSpeed>' + \
-        str(windSpeed) + '</WindSpeed>\n'
+Instead of driving the RASAero GUI to type each fin value, we load the file, set the values we care about by *tag name*, and
+write out a new ready-to-load file. The clicker then only has to open that file.
+
+Layout of the rocket files used here (see Resources/MBS_43_A.CDX1):
+    RocketDesign
+        NoseCone
+        BodyTube              <- upper tube, no fins
+        BodyTube  -> Fin      <- SUSTAINER fins live here
+        Booster   -> Fin      <- BOOSTER fins live here
+    SimulationList
+        Simulation
+            SustainerIgnitionDelay
+
+Editing by tag (not by line number, like the old version) means the code keeps
+working even if the file's spacing or line order changes.
+"""
+
+import pathlib
+import xml.etree.ElementTree as ET
+
+_FIN_TAGS = ("Chord", "Span", "TipChord", "SweepDistance")
 
 
+def _set_fin(finElement, finParams):
+    """Write (rootChord, span, tipChord, sweep) into a <Fin> element."""
+    if finElement is None:
+        raise ValueError("Could not find the requested <Fin> element in the template.")
+    rootChord, span, tipChord, sweep = finParams
+    finElement.find("Chord").text = str(rootChord)
+    finElement.find("Span").text = str(span)
+    finElement.find("TipChord").text = str(tipChord)
+    finElement.find("SweepDistance").text = str(sweep)
 
-mbsEditor(3000, 500, 'round', 50, 60, 1000, 10, 20, 30, 40, 'red', 60, 70, 100, 200, 300, 10, 20, 30, 'blue', 40, 100, 230, 500, 10, 20, 30000, 50, 100)
-mbsFile2 = open(
-    r'C:\Users\Alex\Desktop\Code\Gatech\RocketClub\AutoRASAero\Resources\MBSTemplate2.txt', 'w')
-mbsFile2.writelines(lineList)
-mbsFile2.close()
+
+def _findSustainerFin(rocketDesign):
+    """The sustainer fins are the <Fin> inside a <BodyTube> (vs. the Booster)."""
+    sustainerFin = None
+    for bodyTube in rocketDesign.findall("BodyTube"):
+        fin = bodyTube.find("Fin")
+        if fin is not None:
+            sustainerFin = fin
+    return sustainerFin
+
+
+def editRocket(
+    templatePath, outputPath, boosterFinParams, sustainerFinParams, ignitionDelay=None
+):
+    """
+    Load a RASAero .CDX1 template, set the booster and sustainer fin geometry
+    (and optionally the sustainer ignition delay), and write a NEW .CDX1 file.
+
+        Parameters:
+            templatePath (str | Path): the .CDX1 file to read (left unchanged)
+            outputPath   (str | Path): where to write the edited .CDX1
+            boosterFinParams   (seq): (rootChord, span, tipChord, sweep)
+            sustainerFinParams (seq): (rootChord, span, tipChord, sweep)
+            ignitionDelay (float, optional): sustainer ignition delay; left as-is
+                if None
+
+        Returns:
+            pathlib.Path to the written file
+    """
+    tree = ET.parse(templatePath)
+    root = tree.getroot()
+    rocketDesign = root.find("RocketDesign")
+
+    _set_fin(_findSustainerFin(rocketDesign), sustainerFinParams)
+    _set_fin(rocketDesign.find("Booster/Fin"), boosterFinParams)
+
+    if ignitionDelay is not None:
+        simulation = root.find("SimulationList/Simulation")
+        simulation.find("SustainerIgnitionDelay").text = str(ignitionDelay)
+
+    outputPath = pathlib.Path(outputPath)
+    outputPath.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(outputPath, encoding="unicode")
+    return outputPath
+
+
+if __name__ == "__main__":
+
+    base = pathlib.Path(__file__).resolve().parent
+    template = base / "Resources" / "MBS_43_A.CDX1"
+    output = base / "Temp" / "generated_rocket.CDX1"
+
+    # (rootChord, span, tipChord, sweep)
+    written = editRocket(
+        template,
+        output,
+        boosterFinParams=(15, 7, 5, 9),
+        sustainerFinParams=(15, 7, 5, 9),
+        ignitionDelay=20,
+    )
+    print(f"Wrote edited rocket to {written}")

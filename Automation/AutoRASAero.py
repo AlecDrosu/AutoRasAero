@@ -3,6 +3,7 @@ import pathlib
 import time
 import csv
 
+
 class AutoRASAero:
     instanceNum = 0
     cdx1_file = None
@@ -13,15 +14,17 @@ class AutoRASAero:
     def __init__(self):
         AutoRASAero.instanceNum += 1
         if AutoRASAero.instanceNum > 1:
-            print("Warning! Creating multiple instances of AutoRASAero may cause problems!")
+            print(
+                "Warning! Creating multiple instances of AutoRASAero may cause problems!"
+            )
 
     def __del__(self):
         AutoRASAero.instanceNum -= 1
 
     def setPaths(self, cdx1Path, engPath, csvPath):
         """
-        Specify the paths to find the rocket, find the engine files, and save the csv output 
-        
+        Specify the paths to find the rocket, find the engine files, and save the csv output
+
             Parameters:
                 cdx1Path (string) : the path to the rocket file
                 engPath (string) : the path to the engine file
@@ -34,9 +37,9 @@ class AutoRASAero:
     def startupRASAero(self):
         """
         Create a RASAeroInstance to automatically run simulation
-        
+
             Parameters:
-                
+
             Returns:
         """
         AutoRASAero.RASAero = RASAeroInstance.RASAeroInstance()
@@ -45,39 +48,46 @@ class AutoRASAero:
         AutoRASAero.RASAero.loadEngine(AutoRASAero.eng_file)
 
     def closeRASAero(self):
-        """
-        Close a RASAeroInstance created with the startupRASAero() function
-        
-            Parameters:
-                
-            Returns:
-        """
         AutoRASAero.RASAero.close()
 
     def runStabilitySimulation(self, bFinParams, sFinParams, ignitionDelay):
         """
-        Run a simulation with the specified parameters and output the simulation results in the 
+        Run a simulation with the specified parameters and output the simulation results in the
         previously specified csvPath
-        
+
             Parameters:
-                bFinParams [] : A list of floats representing the parameters for the fins on the 
+                bFinParams [] : A list of floats representing the parameters for the fins on the
                     booster in the following form [root chord, span, tip chord, sweep]
                 sFinParams [] : A list of floats representing the parameters for the fins on the
                     sustainer in the following form [root chord, span, tip chord, sweep]
                 ignitionDelay (float) : A float representing the ignition delay
-                
+
             Returns:
-                A tuple containing the flight sim results of the form (booster start stability, 
-                booster end stability, sustainer start stability, sustainer max stability, 
+                A tuple containing the flight sim results of the form (booster start stability,
+                booster end stability, sustainer start stability, sustainer max stability,
                 global min stability, global max stability, apogee) or None if the flight simulation
-                fails 
+                fails
         """
-        AutoRASAero.RASAero.setFinParameters(RASAeroInstance.RocketSection.Sustainer, sFinParams[0], sFinParams[1], sFinParams[2], sFinParams[3])
-        AutoRASAero.RASAero.setFinParameters(RASAeroInstance.RocketSection.Booster, bFinParams[0], bFinParams[1], bFinParams[2], bFinParams[3])
+        AutoRASAero.RASAero.setFinParameters(
+            RASAeroInstance.RocketSection.Sustainer,
+            sFinParams[0],
+            sFinParams[1],
+            sFinParams[2],
+            sFinParams[3],
+        )
+        AutoRASAero.RASAero.setFinParameters(
+            RASAeroInstance.RocketSection.Booster,
+            bFinParams[0],
+            bFinParams[1],
+            bFinParams[2],
+            bFinParams[3],
+        )
         boosterStr = "B_" + "_".join([str(x) for x in bFinParams])
         sustainerStr = "_S_" + "_".join([str(x) for x in sFinParams])
         csvFileName = AutoRASAero.csv_path + "Fin_" + boosterStr + sustainerStr + ".csv"
-        if AutoRASAero.RASAero.setIgnitionDelayAndExportFlightSimData(csvFileName, ignitionDelay):
+        if AutoRASAero.RASAero.setIgnitionDelayAndExportFlightSimData(
+            csvFileName, ignitionDelay
+        ):
             return self.__parseStabilityCSV(csvFileName)
         else:
             return None
@@ -85,9 +95,23 @@ class AutoRASAero:
     def runCDSimulations(self, bodyDiameter, bParams, sParams):
         # Set Parameters
         AutoRASAero.RASAero.setNoseParameters(bodyDiameter)
-        AutoRASAero.RASAero.setTubeParameters(RASAeroInstance.RocketSection.Sustainer, sParams[0], sParams[1], sParams[2], sParams[3], sParams[4])
+        AutoRASAero.RASAero.setTubeParameters(
+            RASAeroInstance.RocketSection.Sustainer,
+            sParams[0],
+            sParams[1],
+            sParams[2],
+            sParams[3],
+            sParams[4],
+        )
         time.sleep(5)
-        AutoRASAero.RASAero.setTubeParameters(RASAeroInstance.RocketSection.Booster, bParams[0], bParams[1], bParams[2], bParams[3], bParams[4])
+        AutoRASAero.RASAero.setTubeParameters(
+            RASAeroInstance.RocketSection.Booster,
+            bParams[0],
+            bParams[1],
+            bParams[2],
+            bParams[3],
+            bParams[4],
+        )
         time.sleep(5)
 
         # Output Sustainer Only Info(and wait for completion)
@@ -99,10 +123,12 @@ class AutoRASAero:
         # Output Sustainer+Booster Info(and wait for completion)
         boosterStr = "B_" + "_".join([str(x) for x in bParams])
         sustainerStr = "_S_" + "_".join([str(x) for x in sParams])
-        SBcsvFileName = AutoRASAero.csv_path + "CD_" + boosterStr + sustainerStr + ".csv"
+        SBcsvFileName = (
+            AutoRASAero.csv_path + "CD_" + boosterStr + sustainerStr + ".csv"
+        )
         AutoRASAero.RASAero.exportAeroPlot(SBcsvFileName, False)
         time.sleep(5)
-        
+
         # Read Exported CSV
         SCDPOff, SCDPOn = self.__parseCDCSV(ScsvFileName)
         SBCDPOff, SBCDPOn = self.__parseCDCSV(SBcsvFileName)
@@ -166,11 +192,31 @@ class AutoRASAero:
                 if sustainerStartStability == None:
                     sustainerStartStability = stabilityMargin
                 else:
-                    sustainerMaxStability = stabilityMargin if stabilityMargin > sustainerMaxStability else sustainerMaxStability
+                    sustainerMaxStability = (
+                        stabilityMargin
+                        if stabilityMargin > sustainerMaxStability
+                        else sustainerMaxStability
+                    )
 
-            globalMaxStability = stabilityMargin if stabilityMargin > globalMaxStability else globalMaxStability
-            globalMinStability = stabilityMargin if (stabilityMargin != 0) and (stabilityMargin < globalMinStability) else globalMinStability
+            globalMaxStability = (
+                stabilityMargin
+                if stabilityMargin > globalMaxStability
+                else globalMaxStability
+            )
+            globalMinStability = (
+                stabilityMargin
+                if (stabilityMargin != 0) and (stabilityMargin < globalMinStability)
+                else globalMinStability
+            )
             apogee = altitude if apogee < altitude else apogee
 
         file.close()
-        return (boosterStartStability, boosterEndStability, sustainerStartStability, sustainerMaxStability, globalMinStability, globalMaxStability, apogee)
+        return (
+            boosterStartStability,
+            boosterEndStability,
+            sustainerStartStability,
+            sustainerMaxStability,
+            globalMinStability,
+            globalMaxStability,
+            apogee,
+        )
